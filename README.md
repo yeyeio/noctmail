@@ -6,6 +6,19 @@ Create unlimited instant email addresses on your own domains without opening SMT
 
 ---
 
+## Screenshots
+
+### Inbox & Live OTP Reader
+![NOCTMAIL Inbox](assets/inbox.png)
+
+### Address History
+![NOCTMAIL History](assets/riwayat.png)
+
+### Public REST API
+![NOCTMAIL API](assets/api.png)
+
+---
+
 ## Features
 
 - **Unlimited Catch-All Addresses:** Use any custom or random address across one or multiple domains (`anything@yourdomain.com`).
