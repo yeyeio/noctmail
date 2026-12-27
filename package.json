@@ -1,0 +1,13 @@
+{
+  "name": "noctmail",
+  "version": "1.0.0",
+  "description": "Self-hosted custom-domain temp mail powered by Cloudflare Email Routing and Node.js SQLite",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "postal-mime": "^2.4.12"
+  }
+}

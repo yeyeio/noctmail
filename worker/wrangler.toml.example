@@ -1,0 +1,9 @@
+name = "noctmail-ingest"
+main = "index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+WEBHOOK_URL = "https://mail.yourdomain.com/api/inbound"
+
+# Set WEBHOOK_SECRET via:
+# npx wrangler secret put WEBHOOK_SECRET

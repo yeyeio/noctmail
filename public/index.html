@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOCTMAIL</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #E3EAEB;
+      --paper-card: rgba(242, 246, 247, 0.88);
+      --paper-warm: rgba(213, 224, 226, 0.88);
+      --ink: #0E171B;
+      --ink-soft: #24414C;
+      --ink-muted: #51666F;
+      --ice: #6BB6C7;
+      --ice-soft: #D9EEF2;
+      --danger: #9B3636;
+      --danger-soft: #F3E2E2;
+      --line: rgba(14, 23, 27, 0.22);
+      --border: 1px solid #132229;
+      --font-display: 'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;
+      --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(180deg, rgba(227, 234, 235, 0.28) 0%, rgba(227, 234, 235, 0.14) 55%, rgba(227, 234, 235, 0.24) 100%),
+        url('/bg.jpg');
+      background-size: cover;
+      background-position: right center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .icon {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      flex-shrink: 0;
+    }
+    .icon-sm { width: 12px; height: 12px; }
+    .icon-lg { width: 18px; height: 18px; }
+    .icon-star { width: 14px; height: 14px; fill: currentColor; stroke: none; flex-shrink: 0; }
+
+    .hidden { display: none !important; }
+
+    /* Top Header */
+    .topbar {
+      border-bottom: 1px solid var(--line);
+      background: rgba(227, 234, 235, 0.88);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 15px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+    .slash {
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+    .v-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--line);
+    }
+    @media (max-width: 640px) {
+      .v-sep { display: none; }
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-btn {
+      border: 0;
+      border-bottom: 1.5px solid transparent;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 6px 10px;
+      border-radius: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 0.14s, border-color 0.14s;
+    }
+    .nav-btn:hover { color: var(--ink); }
+    .nav-btn.active {
+      color: var(--ink);
+      border-bottom-color: var(--ink);
+    }
+    .nav-count {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      background: var(--ink);
+      color: var(--paper-card);
+      padding: 1px 6px;
+      border-radius: 2px;
+      letter-spacing: 0.02em;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border: var(--border);
+      border-radius: 2px;
+      background: transparent;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ink-muted);
+    }
+    .status-dot.live { background: var(--ice); box-shadow: 0 0 6px var(--ice); }
+
+    /* Dark Sumi-Ink Domain Ticker Strip */
+    .domain-strip {
+      background: var(--ink);
+      color: var(--paper);
+      border-bottom: var(--border);
+    }
+    .domain-strip-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .domain-ticker {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .domain-ticker-item {
+      cursor: pointer;
+      color: rgba(242, 246, 247, 0.86);
+      transition: color 0.14s;
+    }
+    .domain-ticker-item:hover { color: var(--ice); }
+    .strip-ornament {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.16em;
+      color: rgba(242, 246, 247, 0.55);
+      text-transform: uppercase;
+    }
+
+    /* Main Container */
+    .container {
+      flex: 1 0 auto;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 26px 20px 40px;
+    }
+
+    /* Editorial Hairline Index */
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+    .eyebrow-rule {
+      width: 36px;
+      height: 1px;
+      background: var(--ink-muted);
+    }
+
+    /* Section Header */
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .sec-title {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 10px;
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      line-height: 1;
+    }
+    .sec-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+      letter-spacing: 0.08em;
+    }
+    .sq-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      background: var(--ice);
+      margin-left: 3px;
+    }
+
+    /* Buttons (Sharp Architectural Ink) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: var(--border);
+      border-radius: 2px;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 8px 13px;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s, border-color 0.14s;
+    }
+    .btn:hover {
+      background: var(--ink);
+      color: var(--paper-card);
+    }
+    .btn-ink {
+      background: var(--ink);
+      color: var(--paper-card);
+    }
+    .btn-ink:hover {
+      background: var(--ink-soft);
+      border-color: var(--ink-soft);
+      color: #fff;
+    }
+    .btn-danger {
+      color: var(--danger);
+      border-color: var(--danger);
+      background: transparent;
+    }
+    .btn-danger:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.7rem;
+    }
+
+    /* Unified Panel & Header */
+    .console-card {
+      background: var(--paper-card);
+      border: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .console-body {
+      padding: 16px;
+    }
+    .addr-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: stretch;
+    }
+    .addr-field {
+      flex: 1 1 320px;
+      display: flex;
+      align-items: stretch;
+      border: var(--border);
+      border-radius: 2px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .addr-field input {
+      flex: 1;
+      min-width: 110px;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.94rem;
+      font-weight: 700;
+      padding: 10px 12px;
+      outline: none;
+    }
+    .addr-field .at-sign {
+      display: flex;
+      align-items: center;
+      padding: 0 6px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+    .addr-field select {
+      border: 0;
+      border-left: var(--border);
+      background: var(--paper-warm);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 10px 12px;
+      outline: none;
+      cursor: pointer;
+    }
+    .console-recent {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .recent-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .recent-label {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    .addr-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .addr-tag:hover { background: var(--ice-soft); border-color: var(--ink); }
+    .addr-tag.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--paper-card);
+    }
+    .tag-cnt {
+      background: var(--ice);
+      color: var(--ink);
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 0 5px;
+      border-radius: 2px;
+    }
+    .link-action {
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      padding: 4px 2px;
+      border-bottom: 1px solid var(--ink);
+    }
+    .link-action:hover { color: var(--ink-soft); border-color: var(--ice); }
+
+    /* Workspace 2-col Split */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 840px) {
+      .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    .panel {
+      background: var(--paper-card);
+      border: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .panel-head {
+      padding: 10px 16px;
+      border-bottom: var(--border);
+      background: var(--paper-warm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .panel-head-title {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-head-meta {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+    }
+    .msg-list {
+      max-height: 560px;
+      overflow-y: auto;
+    }
+    .msg-item {
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+      border-left: 3px solid transparent;
+      transition: background 0.12s;
+    }
+    .msg-item:last-child { border-bottom: 0; }
+    .msg-item:hover { background: var(--paper); }
+    .msg-item.active {
+      background: var(--ice-soft);
+      border-left-color: var(--ink);
+    }
+    .msg-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+    .msg-from {
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .msg-subj {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .msg-prev {
+      font-size: 0.79rem;
+      color: var(--ink-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .otp-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 7px;
+      padding: 3px 9px;
+      border: var(--border);
+      border-radius: 2px;
+      background: var(--ink);
+      color: var(--ice);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+    .otp-badge:hover { background: var(--ink-soft); color: #fff; }
+    .empty-state {
+      padding: 46px 20px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 0.86rem;
+    }
+    .empty-icon {
+      width: 36px;
+      height: 36px;
+      margin: 0 auto 12px;
+      border: var(--border);
+      border-radius: 2px;
+      background: var(--paper);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+    }
+
+    /* Reader */
+    .reader-body {
+      padding: 16px;
+    }
+    .reader-meta {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+    .reader-meta h3 {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      line-height: 1.15;
+    }
+    .meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+    .meta-line strong { color: var(--ink); }
+    .extract-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .ext-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border: var(--border);
+      border-radius: 2px;
+      background: var(--paper);
+      color: var(--ink);
+      text-decoration: none;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .ext-link:hover { background: var(--ice-soft); }
+    .reader-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .seg-group {
+      display: inline-flex;
+      border: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .seg-btn {
+      border: 0;
+      background: var(--paper);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      cursor: pointer;
+    }
+    .seg-btn + .seg-btn { border-left: var(--border); }
+    .seg-btn.active { background: var(--ink); color: var(--paper-card); }
+    iframe.html-frame {
+      width: 100%;
+      height: 520px;
+      border: var(--border);
+      border-radius: 2px;
+      background: #fff;
+    }
+    pre.text-body {
+      margin: 0;
+      padding: 14px;
+      border: var(--border);
+      border-radius: 2px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 440px;
+      overflow-y: auto;
+    }
+
+    /* Riwayat View */
+    .hist-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 14px;
+      border-bottom: var(--border);
+      background: var(--paper);
+    }
+    .search-box {
+      flex: 1 1 240px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 11px;
+      border: var(--border);
+      border-radius: 2px;
+      background: #fff;
+    }
+    .search-box input {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      padding: 9px 0;
+      outline: none;
+    }
+    .hist-controls select {
+      border: var(--border);
+      border-radius: 2px;
+      background: #fff;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 8px 12px;
+      outline: none;
+      cursor: pointer;
+    }
+    #histList {
+      max-height: 520px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(14, 23, 27, 0.35) transparent;
+    }
+    .hist-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    .hist-row:last-child { border-bottom: 0; }
+    .hist-row.active { background: var(--ice-soft); }
+    .hist-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 220px;
+    }
+    .hist-idx {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+      min-width: 24px;
+    }
+    .hist-email {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .hist-meta {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+    .hist-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* Dark Sumi-Ink API Band */
+    .dark-band {
+      background: var(--ink);
+      color: var(--paper-card);
+      border: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .dark-band-inner {
+      padding: 22px 20px;
+    }
+    .api-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    .api-table th, .api-table td {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .api-table th {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      background: var(--paper-warm);
+    }
+    .api-table tr:last-child td { border-bottom: 0; }
+    .method-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 2px;
+      border: 1px solid var(--ink);
+      background: var(--ice-soft);
+      color: var(--ink);
+    }
+    .method-pill.del { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+    .api-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 14px;
+    }
+    @media (max-width: 860px) {
+      .api-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    .api-card {
+      border: 1px solid rgba(227, 234, 235, 0.18);
+      border-radius: 2px;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.025);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .api-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .api-card-title {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--paper-card);
+    }
+    .api-card-title .sec-num { color: var(--ice); }
+    .api-code {
+      margin: 0;
+      padding: 10px;
+      border-radius: 2px;
+      background: #070D10;
+      border: 1px solid rgba(107, 182, 199, 0.2);
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: #CBE8EE;
+      max-width: 100%;
+      overflow-x: auto;
+      white-space: pre;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(107, 182, 199, 0.4) transparent;
+    }
+    .btn-ghost-dark {
+      border: 1px solid rgba(227, 234, 235, 0.28);
+      background: transparent;
+      color: var(--paper-card);
+      padding: 4px 8px;
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-ghost-dark:hover { background: rgba(107, 182, 199, 0.18); border-color: var(--ice); }
+
+    /* Footer */
+    footer {
+      width: 100%;
+      margin-top: auto;
+      background: rgba(242, 246, 247, 0.92);
+      border-top: var(--border);
+    }
+    .footer-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--ink);
+      color: var(--paper-card);
+      border: 1px solid var(--ice);
+      padding: 9px 14px;
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.18s, transform 0.18s;
+      pointer-events: none;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Verification Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 23, 27, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 120;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 400px;
+      background: var(--paper-card);
+      border: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 11px 14px;
+      background: var(--ink);
+      color: var(--paper-card);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-desc {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+    }
+    .modal-input {
+      width: 100%;
+      border: var(--border);
+      border-radius: 2px;
+      background: #fff;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      padding: 9px 11px;
+      outline: none;
+    }
+    .modal-err {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--danger);
+      min-height: 16px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <div class="brand">
+          <svg class="icon-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z"/></svg>
+          <span>NOCTMAIL</span>
+        </div>
+        <div class="v-sep"></div>
+        <nav class="nav-links">
+          <button id="navInbox" class="nav-btn active">
+            <svg class="icon" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
+            Inbox
+          </button>
+          <button id="navHistory" class="nav-btn">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            Riwayat
+            <span id="histTotal" class="nav-count">0</span>
+          </button>
+          <button id="navApi" class="nav-btn">
+            <svg class="icon" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+            API
+          </button>
+        </nav>
+      </div>
+      <div class="topbar-right">
+        <div class="status-badge">
+          <span id="liveDot" class="status-dot"></span>
+          <span id="liveText">CONNECTING</span>
+        </div>
+        <button id="btnTopRandom" class="btn btn-ink btn-sm">
+          Alamat Baru
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="container">
+    <!-- VIEW: INBOX -->
+    <div id="viewInbox">
+      <section class="console-card">
+        <div class="panel-head">
+          <div class="panel-head-title">
+            <span class="sec-num">01</span>
+            <span class="slash">/</span>
+            <span>ALAMAT EMAIL AKTIF</span>
+          </div>
+          <div class="panel-head-meta">CATCH-ALL &middot; AUTO-HAPUS ISI 24 JAM</div>
+        </div>
+        <div class="console-body">
+          <div class="addr-row">
+            <div class="addr-field">
+              <input id="localPart" type="text" placeholder="nama-email" autocomplete="off" spellcheck="false" />
+              <span class="at-sign">@</span>
+              <select id="domainSelect"></select>
+            </div>
+            <button id="btnCopy" class="btn btn-ink">
+              <svg class="icon" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              Copy
+            </button>
+            <button id="btnRandom" class="btn">
+              <svg class="icon" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+              Acak
+            </button>
+            <button id="btnRefresh" class="btn">
+              <svg class="icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+              Refresh
+            </button>
+          </div>
+
+          <div class="console-recent">
+            <div class="recent-group">
+              <span class="recent-label">Terakhir dipakai:</span>
+              <div id="recentChips" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+            </div>
+            <button id="btnOpenHistory" class="link-action">
+              Semua riwayat
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="workspace-grid">
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-head-title">
+              <span class="sec-num">02</span>
+              <span class="slash">/</span>
+              <span>INBOX</span>
+            </div>
+            <span id="msgCount" class="nav-count">0</span>
+          </div>
+          <div id="msgList" class="msg-list">
+            <div class="empty-state">Menunggu email masuk...</div>
+          </div>
+        </section>
+
+        <section class="panel" id="readerPanel">
+          <div class="panel-head">
+            <div class="panel-head-title">
+              <span class="sec-num">03</span>
+              <span class="slash">/</span>
+              <span>PEMBACA PESAN</span>
+            </div>
+          </div>
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+            </div>
+            Pilih pesan di sebelah kiri untuk membaca isi, kode OTP, dan tautan verifikasi.
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- VIEW: RIWAYAT -->
+    <div id="viewHistory" class="hidden">
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-head-title">
+            <span class="sec-num">01</span>
+            <span class="slash">/</span>
+            <span>RIWAYAT ALAMAT EMAIL</span>
+          </div>
+          <button id="btnRefreshHist" class="btn btn-sm">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+            Refresh
+          </button>
+        </div>
+        <div class="hist-controls">
+          <div class="search-box">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input id="histSearch" type="text" placeholder="Cari alamat email..." autocomplete="off" />
+          </div>
+          <select id="histDomainFilter">
+            <option value="">Semua domain</option>
+          </select>
+        </div>
+        <div id="histList">
+          <div class="empty-state">Belum ada riwayat alamat.</div>
+        </div>
+      </section>
+    </div>
+    <!-- VIEW: API -->
+    <div id="viewApi" class="hidden">
+      <section class="panel" style="margin-bottom:18px;">
+        <div class="panel-head">
+          <div class="panel-head-title">
+            <span class="sec-num">01</span>
+            <span class="slash">/</span>
+            <span>API OTOMATISASI &amp; OTP</span>
+          </div>
+          <span class="panel-head-meta">TANPA API KEY &middot; JSON REST</span>
+        </div>
+        <div class="dark-band" style="border:0;border-radius:0;">
+          <div class="dark-band-inner">
+          <div style="font-family:var(--font-mono);font-size:0.74rem;color:rgba(242,246,247,0.7);margin-bottom:4px;letter-spacing:0.08em;">
+            CONTOH CEPAT UNTUK ALAMAT AKTIF (<span id="apiActiveEmail" style="color:var(--ice);"></span>)
+          </div>
+          <div class="api-grid">
+            <div class="api-card">
+              <div class="api-card-head">
+                <span class="api-card-title"><span class="sec-num">01</span> LIST INBOX</span>
+                <button class="btn-ghost-dark" data-copy-code="apiCode1">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                  Copy
+                </button>
+              </div>
+              <pre id="apiCode1" class="api-code"></pre>
+            </div>
+            <div class="api-card">
+              <div class="api-card-head">
+                <span class="api-card-title"><span class="sec-num">02</span> TUNGGU OTP</span>
+                <button class="btn-ghost-dark" data-copy-code="apiCode2">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                  Copy
+                </button>
+              </div>
+              <pre id="apiCode2" class="api-code"></pre>
+            </div>
+            <div class="api-card">
+              <div class="api-card-head">
+                <span class="api-card-title"><span class="sec-num">03</span> RIWAYAT ALAMAT</span>
+                <button class="btn-ghost-dark" data-copy-code="apiCode3">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                  Copy
+                </button>
+              </div>
+              <pre id="apiCode3" class="api-code"></pre>
+            </div>
+          </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-head-title">
+            <span class="sec-num">02</span>
+            <span class="slash">/</span>
+            <span>DAFTAR ENDPOINT</span>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="api-table">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Path</th>
+                <th>Keterangan</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="method-pill">GET</span></td>
+                <td style="font-family:var(--font-mono);font-size:0.8rem;">/api/domains</td>
+                <td>Daftar domain catch-all yang aktif.</td>
+              </tr>
+              <tr>
+                <td><span class="method-pill">GET</span></td>
+                <td style="font-family:var(--font-mono);font-size:0.8rem;">/api/messages?email=&lt;alamat&gt;</td>
+                <td>Ambil 50 pesan terbaru beserta preview dan OTP.</td>
+              </tr>
+              <tr>
+                <td><span class="method-pill">GET</span></td>
+                <td style="font-family:var(--font-mono);font-size:0.8rem;">/api/messages/:id</td>
+                <td>Baca isi lengkap 1 pesan (HTML, teks, OTP, links).</td>
+              </tr>
+              <tr>
+                <td><span class="method-pill">GET</span></td>
+                <td style="font-family:var(--font-mono);font-size:0.8rem;">/api/wait?email=&lt;alamat&gt;&amp;q=&amp;timeout=25</td>
+                <td>Long-poll menunggu email/OTP baru hingga 25 detik.</td>
+              </tr>
+              <tr>
+                <td><span class="method-pill">GET</span></td>
+                <td style="font-family:var(--font-mono);font-size:0.8rem;">/api/events?email=&lt;alamat&gt;</td>
+                <td>Stream Server-Sent Events (SSE) real-time untuk inbox.</td>
+              </tr>
+              <tr>
+                <td><span class="method-pill">GET</span></td>
+                <td style="font-family:var(--font-mono);font-size:0.8rem;">/api/addresses</td>
+                <td>Daftar riwayat alamat email tersimpan &amp; jumlah pesan.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div style="display:inline-flex;align-items:center;gap:8px;font-family:var(--font-display);font-size:1.15rem;font-weight:800;color:var(--ink);letter-spacing:0.06em;">
+        <svg class="icon-star" style="width:12px;height:12px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z"/></svg>
+        <span>NOCTMAIL</span>
+      </div>
+      <div style="color:var(--ink-soft);">CLOUDFLARE EMAIL ROUTING &mdash; SELF-HOSTED INBOX</div>
+      <div style="color:var(--ink-muted);">SOME INBOXES NEVER END.</div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast">
+    <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    const ICON_COPY = '<svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+    const ICON_TRASH = '<svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
+    const ICON_ARROW = '<svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>';
+    const ICON_EXT = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>';
+    const ICON_MAIL = '<svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>';
+    const ICON_KEY = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>';
+
+    const navInbox = document.getElementById('navInbox');
+    const navHistory = document.getElementById('navHistory');
+    const navApi = document.getElementById('navApi');
+    const viewInbox = document.getElementById('viewInbox');
+    const viewHistory = document.getElementById('viewHistory');
+    const viewApi = document.getElementById('viewApi');
+    const apiActiveEmailEl = document.getElementById('apiActiveEmail');
+    const histTotalEl = document.getElementById('histTotal');
+
+    const localInput = document.getElementById('localPart');
+    const domainSelect = document.getElementById('domainSelect');
+    const recentChipsEl = document.getElementById('recentChips');
+    const msgListEl = document.getElementById('msgList');
+    const msgCountEl = document.getElementById('msgCount');
+    const readerPanel = document.getElementById('readerPanel');
+    const liveDot = document.getElementById('liveDot');
+    const liveText = document.getElementById('liveText');
+
+    const histSearchEl = document.getElementById('histSearch');
+    const histDomainFilterEl = document.getElementById('histDomainFilter');
+    const histListEl = document.getElementById('histList');
+    const toastEl = document.getElementById('toast');
+    const toastTextEl = document.getElementById('toastText');
+
+    let domains = ['example.com'];
+    let messages = [];
+    let serverAddresses = [];
+    let selectedId = null;
+    let viewMode = 'html';
+    let sse = null;
+
+    function showToast(msg) {
+      toastTextEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    function setTab(tab) {
+      viewInbox.classList.toggle('hidden', tab !== 'inbox');
+      viewHistory.classList.toggle('hidden', tab !== 'history');
+      viewApi.classList.toggle('hidden', tab !== 'api');
+      navInbox.classList.toggle('active', tab === 'inbox');
+      navHistory.classList.toggle('active', tab === 'history');
+      navApi.classList.toggle('active', tab === 'api');
+      if (tab === 'history') loadServerAddresses();
+      if (tab === 'api') updateApiSnippets(getCurrentEmail());
+    }
+
+    function randomName() {
+      const adj = ['swift', 'calm', 'mint', 'nova', 'blue', 'echo', 'pine', 'aero', 'kilo', 'zen'];
+      const noun = ['fox', 'owl', 'ray', 'sky', 'arc', 'orb', 'leaf', 'wave', 'lynx', 'star'];
+      const n = Math.floor(100 + Math.random() * 900);
+      return `${adj[Math.floor(Math.random() * adj.length)]}.${noun[Math.floor(Math.random() * noun.length)]}${n}`;
+    }
+
+    function sanitizeLocal(s) {
+      return String(s || '').toLowerCase().replace(/[^a-z0-9._+-]/g, '').slice(0, 64) || randomName();
+    }
+
+    function getCurrentEmail() {
+      const local = sanitizeLocal(localInput.value);
+      const dom = domainSelect.value || domains[0];
+      return `${local}@${dom}`;
+    }
+
+    function saveState() {
+      localStorage.setItem('tm_local', localInput.value);
+      localStorage.setItem('tm_domain', domainSelect.value);
+    }
+
+    function saveAddressToServer(email) {
+      if (!email || !email.includes('@')) return;
+      fetch('/api/addresses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      }).then(() => loadServerAddresses()).catch(() => {});
+    }
+
+    function relTime(ts) {
+      if (!ts) return '-';
+      const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diff < 60) return `${diff}d lalu`;
+      if (diff < 3600) return `${Math.floor(diff / 60)}m lalu`;
+      if (diff < 86400) return `${Math.floor(diff / 3600)}j lalu`;
+      return new Date(ts).toLocaleString();
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function renderDomainTicker() {}
+
+    function getMergedAddresses() {
+      const current = getCurrentEmail();
+      const map = new Map();
+      for (const a of serverAddresses) {
+        map.set(a.email, { email: a.email, count: a.count || 0, last_used_at: a.last_used_at || 0 });
+      }
+      if (current && !map.has(current)) {
+        map.set(current, { email: current, count: 0, last_used_at: Date.now() });
+      }
+      return [...map.values()].sort((a, b) => {
+        if (a.email === current) return -1;
+        if (b.email === current) return 1;
+        return (b.last_used_at || 0) - (a.last_used_at || 0);
+      });
+    }
+
+    function selectAddress(target, goInbox = true) {
+      const [loc, dom] = target.split('@');
+      if (!loc || !dom) return;
+      localInput.value = loc;
+      if (!domains.includes(dom)) {
+        domains.push(dom);
+        domainSelect.innerHTML = domains.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+      }
+      domainSelect.value = dom;
+      switchAddress();
+      if (goInbox) setTab('inbox');
+      showToast(`Aktif: ${target}`);
+    }
+
+    function renderAllHistory() {
+      const current = getCurrentEmail();
+      const all = getMergedAddresses();
+      histTotalEl.textContent = all.length;
+
+      // Top 3 chips on Inbox
+      const top3 = all.slice(0, 3);
+      recentChipsEl.innerHTML = top3.map((item) => {
+        const isActive = item.email === current;
+        return `<div class="addr-tag ${isActive ? 'active' : ''}" data-email="${esc(item.email)}">
+          <span>${esc(item.email)}</span>
+          ${item.count > 0 ? `<span class="tag-cnt">${item.count}</span>` : ''}
+        </div>`;
+      }).join('');
+
+      recentChipsEl.querySelectorAll('.addr-tag').forEach((el) => {
+        el.addEventListener('click', () => selectAddress(el.dataset.email, false));
+      });
+
+      // Full list on Riwayat tab
+      const q = (histSearchEl.value || '').trim().toLowerCase();
+      const domF = histDomainFilterEl.value || '';
+      const filtered = all.filter((item) => {
+        if (q && !item.email.toLowerCase().includes(q)) return false;
+        if (domF && !item.email.endsWith('@' + domF)) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        histListEl.innerHTML = '<div class="empty-state">Tidak ada alamat yang cocok.</div>';
+        return;
+      }
+
+      histListEl.innerHTML = filtered.map((item, idx) => {
+        const isActive = item.email === current;
+        return `<div class="hist-row ${isActive ? 'active' : ''}">
+          <div class="hist-left">
+            <span class="hist-idx">${pad2(idx + 1)}</span>
+            <div>
+              <div class="hist-email">
+                <span>${esc(item.email)}</span>
+                ${item.count > 0 ? `<span class="tag-cnt">${item.count} pesan</span>` : ''}
+                ${isActive ? '<span class="nav-count">AKTIF</span>' : ''}
+              </div>
+              <div class="hist-meta">Terakhir dipakai: ${esc(relTime(item.last_used_at))}</div>
+            </div>
+          </div>
+          <div class="hist-actions">
+            ${!isActive ? `<button class="btn btn-ink btn-sm" data-use="${esc(item.email)}">Pakai ${ICON_ARROW}</button>` : ''}
+            <button class="btn btn-sm" data-copy="${esc(item.email)}">${ICON_COPY} Copy</button>
+          </div>
+        </div>`;
+      }).join('');
+
+      histListEl.querySelectorAll('[data-use]').forEach((b) => {
+        b.addEventListener('click', () => selectAddress(b.dataset.use, true));
+      });
+      histListEl.querySelectorAll('[data-copy]').forEach((b) => {
+        b.addEventListener('click', () => {
+          navigator.clipboard.writeText(b.dataset.copy);
+          showToast(`Disalin: ${b.dataset.copy}`);
+        });
+      });
+    }
+
+    async function loadServerAddresses() {
+      try {
+        const r = await fetch('/api/addresses');
+        const d = await r.json();
+        if (d.ok && Array.isArray(d.addresses)) serverAddresses = d.addresses;
+      } catch {}
+      renderAllHistory();
+    }
+
+    function updateApiSnippets(email) {
+      const origin = window.location.origin;
+      if (apiActiveEmailEl) apiActiveEmailEl.textContent = email;
+      document.getElementById('apiCode1').textContent = `curl -s "${origin}/api/messages?email=${email}"`;
+      document.getElementById('apiCode2').textContent = `curl -s "${origin}/api/wait?email=${email}&timeout=25"`;
+      document.getElementById('apiCode3').textContent = `curl -s "${origin}/api/addresses"`;
+    }
+
+    function resetReader() {
+      readerPanel.innerHTML = `
+        <div class="panel-head">
+          <div class="panel-head-title">
+            <span class="sec-num">03</span>
+            <span class="slash">/</span>
+            <span>PEMBACA PESAN</span>
+          </div>
+        </div>
+        <div class="empty-state">
+          <div class="empty-icon">${ICON_MAIL}</div>
+          Pilih pesan di sebelah kiri untuk membaca isi, kode OTP, dan tautan verifikasi.
+        </div>`;
+    }
+
+    function renderList() {
+      msgCountEl.textContent = messages.length;
+      if (!messages.length) {
+        msgListEl.innerHTML = `<div class="empty-state"><div class="empty-icon">${ICON_MAIL}</div>Belum ada email masuk ke alamat ini.<br/>Kirim email ke alamat di atas — akan muncul otomatis.</div>`;
+        return;
+      }
+      msgListEl.innerHTML = messages.map((m) => `
+        <div class="msg-item ${m.id === selectedId ? 'active' : ''}" data-id="${esc(m.id)}">
+          <div class="msg-top">
+            <span class="msg-from">${esc(m.sender_name || m.sender)}</span>
+            <span>${esc(relTime(m.received_at))}</span>
+          </div>
+          <div class="msg-subj">${esc(m.subject)}</div>
+          <div class="msg-prev">${esc(m.preview || '')}</div>
+          ${m.otp ? `<div class="otp-badge" data-otp="${esc(m.otp)}">${ICON_KEY} OTP: ${esc(m.otp)} ${ICON_COPY}</div>` : ''}
+        </div>
+      `).join('');
+
+      msgListEl.querySelectorAll('.msg-item').forEach((el) => {
+        el.addEventListener('click', (e) => {
+          const otpEl = e.target.closest('.otp-badge');
+          if (otpEl) {
+            e.stopPropagation();
+            navigator.clipboard.writeText(otpEl.dataset.otp);
+            showToast(`OTP ${otpEl.dataset.otp} disalin`);
+            return;
+          }
+          openMessage(el.dataset.id);
+        });
+      });
+    }
+
+    async function openMessage(id) {
+      selectedId = id;
+      renderList();
+      readerPanel.innerHTML = `<div class="panel-head"><div class="panel-head-title"><span class="sec-num">03</span><span class="slash">/</span><span>PEMBACA PESAN</span></div></div><div class="empty-state">Memuat pesan...</div>`;
+      const r = await fetch(`/api/messages/${encodeURIComponent(id)}`);
+      const d = await r.json();
+      if (!d.ok) {
+        readerPanel.innerHTML = `<div class="panel-head"><div class="panel-head-title"><span class="sec-num">03</span><span class="slash">/</span><span>PEMBACA PESAN</span></div></div><div class="empty-state">Pesan tidak ditemukan.</div>`;
+        return;
+      }
+      renderReader(d.message);
+    }
+
+    function htmlToPlain(html) {
+      if (!html) return '';
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      doc.querySelectorAll('style, script, head').forEach((el) => el.remove());
+      return (doc.body?.innerText || doc.body?.textContent || '')
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .join('\n');
+    }
+
+    function cleanLinks(links) {
+      return (links || []).filter((u) => {
+        if (!/^https?:\/\//i.test(u)) return false;
+        if (/w3\.org|fonts\.googleapis\.com|fonts\.gstatic\.com|schema\.org|\/wf\/open\b/i.test(u)) return false;
+        return true;
+      });
+    }
+
+    function linkLabel(u, idx) {
+      try {
+        const host = new URL(u).hostname.replace(/^www\./, '');
+        return host || `Link ${idx + 1}`;
+      } catch {
+        return `Link ${idx + 1}`;
+      }
+    }
+
+    function renderReader(m) {
+      const hasHtml = Boolean(m.html_body && m.html_body.trim());
+      if (!hasHtml) viewMode = 'text';
+      const plainText = (m.text_body && m.text_body.trim()) ? m.text_body : htmlToPlain(m.html_body);
+      const linksHtml = cleanLinks(m.links).slice(0, 4).map((u, i) =>
+        `<a class="ext-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${ICON_EXT} ${esc(linkLabel(u, i))}</a>`
+      ).join('');
+
+      readerPanel.innerHTML = `
+        <div class="panel-head">
+          <div class="panel-head-title">
+            <span class="sec-num">03</span>
+            <span class="slash">/</span>
+            <span>PEMBACA PESAN</span>
+          </div>
+        </div>
+        <div class="reader-body">
+          <div class="reader-meta">
+            <h3>${esc(m.subject)}</h3>
+            <div class="meta-line">
+              <span><strong>Dari:</strong> ${esc(m.sender_name ? `${m.sender_name} <${m.sender}>` : m.sender)}</span>
+              <span><strong>Ke:</strong> ${esc(m.recipient)}</span>
+              <span><strong>Waktu:</strong> ${esc(new Date(m.received_at).toLocaleString())}</span>
+            </div>
+            ${(m.otp || linksHtml) ? `
+              <div class="extract-bar">
+                ${m.otp ? `<button id="copyOtpBtn" class="otp-badge" style="margin:0;">${ICON_KEY} OTP: ${esc(m.otp)} ${ICON_COPY}</button>` : ''}
+                ${linksHtml}
+              </div>
+            ` : ''}
+          </div>
+          <div class="reader-toolbar">
+            <div class="seg-group">
+              ${hasHtml ? `<button class="seg-btn ${viewMode === 'html' ? 'active' : ''}" id="tabHtml">HTML</button>` : ''}
+              <button class="seg-btn ${viewMode === 'text' ? 'active' : ''}" id="tabText">Teks</button>
+            </div>
+          </div>
+          <div id="bodyContainer"></div>
+        </div>
+      `;
+
+      const bodyContainer = document.getElementById('bodyContainer');
+      if (viewMode === 'html' && hasHtml) {
+        const iframe = document.createElement('iframe');
+        iframe.className = 'html-frame';
+        iframe.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
+        iframe.srcdoc = m.html_body;
+        bodyContainer.appendChild(iframe);
+      } else {
+        const pre = document.createElement('pre');
+        pre.className = 'text-body';
+        pre.textContent = plainText || '(Kosong)';
+        bodyContainer.appendChild(pre);
+      }
+
+      document.getElementById('copyOtpBtn')?.addEventListener('click', () => {
+        navigator.clipboard.writeText(m.otp);
+        showToast(`OTP ${m.otp} disalin`);
+      });
+      document.getElementById('tabHtml')?.addEventListener('click', () => { viewMode = 'html'; renderReader(m); });
+      document.getElementById('tabText')?.addEventListener('click', () => { viewMode = 'text'; renderReader(m); });
+    }
+
+    async function loadMessages() {
+      const email = getCurrentEmail();
+      updateApiSnippets(email);
+      const r = await fetch(`/api/messages?email=${encodeURIComponent(email)}`);
+      const d = await r.json();
+      if (d.ok) {
+        messages = d.messages || [];
+        renderList();
+      }
+    }
+
+    function connectSse() {
+      if (sse) sse.close();
+      const email = getCurrentEmail();
+      sse = new EventSource(`/api/events?email=${encodeURIComponent(email)}`);
+      sse.addEventListener('hello', () => {
+        liveDot.classList.add('live');
+        liveText.textContent = 'LIVE';
+      });
+      sse.addEventListener('mail', (ev) => {
+        try {
+          const item = JSON.parse(ev.data);
+          messages = [item, ...messages.filter((x) => x.id !== item.id)];
+          renderList();
+          loadServerAddresses();
+          showToast(`Email baru: ${item.subject}`);
+        } catch {}
+      });
+      sse.onerror = () => {
+        liveDot.classList.remove('live');
+        liveText.textContent = 'POLLING';
+      };
+    }
+
+    function switchAddress() {
+      localInput.value = sanitizeLocal(localInput.value);
+      saveState();
+      const email = getCurrentEmail();
+      saveAddressToServer(email);
+      renderAllHistory();
+      selectedId = null;
+      resetReader();
+      loadMessages();
+      connectSse();
+    }
+
+    async function init() {
+      try {
+        const r = await fetch('/api/domains');
+        const d = await r.json();
+        if (d.domains && d.domains.length) domains = d.domains;
+      } catch {}
+
+      renderDomainTicker();
+      domainSelect.innerHTML = domains.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+      histDomainFilterEl.innerHTML = '<option value="">Semua domain</option>' + domains.map((d) => `<option value="${esc(d)}">@${esc(d)}</option>`).join('');
+
+      const savedDom = localStorage.getItem('tm_domain');
+      if (savedDom && domains.includes(savedDom)) domainSelect.value = savedDom;
+      localInput.value = localStorage.getItem('tm_local') || randomName();
+
+      navInbox.addEventListener('click', () => setTab('inbox'));
+      navHistory.addEventListener('click', () => setTab('history'));
+      navApi.addEventListener('click', () => setTab('api'));
+      document.getElementById('btnOpenHistory').addEventListener('click', () => setTab('history'));
+      document.getElementById('btnRefreshHist').addEventListener('click', () => {
+        loadServerAddresses();
+        showToast('Riwayat diperbarui');
+      });
+      histSearchEl.addEventListener('input', renderAllHistory);
+      histDomainFilterEl.addEventListener('change', renderAllHistory);
+
+      document.querySelectorAll('[data-copy-code]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const code = document.getElementById(btn.dataset.copyCode)?.textContent || '';
+          navigator.clipboard.writeText(code);
+          showToast('Perintah API disalin');
+        });
+      });
+
+      const doRandom = () => {
+        localInput.value = randomName();
+        setTab('inbox');
+        switchAddress();
+      };
+      document.getElementById('btnRandom').addEventListener('click', doRandom);
+      document.getElementById('btnTopRandom').addEventListener('click', doRandom);
+
+      document.getElementById('btnCopy').addEventListener('click', () => {
+        const email = getCurrentEmail();
+        navigator.clipboard.writeText(email);
+        showToast(`Disalin: ${email}`);
+      });
+      document.getElementById('btnRefresh').addEventListener('click', () => {
+        loadMessages();
+        loadServerAddresses();
+        showToast('Inbox diperbarui');
+      });
+      localInput.addEventListener('change', switchAddress);
+      localInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') switchAddress(); });
+      domainSelect.addEventListener('change', switchAddress);
+
+      switchAddress();
+      loadServerAddresses();
+      setInterval(() => { loadMessages(); loadServerAddresses(); }, 15000);
+    }
+
+    init();
+  </script>
+</body>
+</html>
