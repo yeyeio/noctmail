@@ -37,6 +37,8 @@ const db = new DatabaseSync(DB_PATH);
 db.exec(`
   PRAGMA journal_mode = WAL;
   PRAGMA synchronous = NORMAL;
+  PRAGMA wal_autocheckpoint = 100;
+  PRAGMA journal_size_limit = 524288;
   CREATE TABLE IF NOT EXISTS emails (
     id TEXT PRIMARY KEY,
     recipient TEXT NOT NULL,
@@ -219,12 +221,21 @@ const stmtLatestAfter = db.prepare(`
   LIMIT 1
 `);
 
+function compactDb() {
+  try {
+    db.exec("VACUUM; PRAGMA wal_checkpoint(TRUNCATE);");
+  } catch (err) {
+    console.error("compactDb error:", err.message);
+  }
+}
+
 function pruneOldEmails() {
   const { retention_hours } = getRuntimeSettings();
   if (!retention_hours || retention_hours <= 0) return 0;
   const cutoff = Date.now() - retention_hours * 3600 * 1000;
   try {
     const info = stmtPrune.run(cutoff);
+    if (info?.changes > 0) compactDb();
     return info?.changes || 0;
   } catch (err) {
     console.error("prune error:", err.message);
@@ -689,10 +700,12 @@ const server = http.createServer(async (req, res) => {
       }
       if (req.method === 'POST' && pathname === '/api/admin/prune') {
         const deleted = pruneOldEmails();
+        compactDb();
         return sendJson(res, 200, { ok: true, deleted });
       }
       if (req.method === 'POST' && pathname === '/api/admin/cleanup-empty-addresses') {
         const info = stmtDeleteEmptyAddrs.run();
+        compactDb();
         return sendJson(res, 200, { ok: true, deleted: info?.changes || 0 });
       }
       if (req.method === 'GET' && pathname === '/api/admin/emails') {
