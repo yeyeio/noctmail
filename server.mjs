@@ -58,7 +58,8 @@ db.exec(`
     email TEXT PRIMARY KEY,
     domain TEXT NOT NULL,
     created_at INTEGER NOT NULL,
-    last_used_at INTEGER NOT NULL
+    last_used_at INTEGER NOT NULL,
+    pinned INTEGER NOT NULL DEFAULT 0
   );
   CREATE INDEX IF NOT EXISTS idx_addresses_last_used ON addresses(last_used_at DESC);
   CREATE TABLE IF NOT EXISTS settings (
@@ -68,6 +69,8 @@ db.exec(`
   INSERT OR IGNORE INTO addresses (email, domain, created_at, last_used_at)
   SELECT recipient, domain, MIN(received_at), MAX(received_at) FROM emails GROUP BY recipient;
 `);
+
+try { db.exec("ALTER TABLE addresses ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;"); } catch {}
 
 const stmtInsert = db.prepare(`
   INSERT INTO emails (id, recipient, domain, sender, sender_name, subject, text_body, html_body, otp, links_json, received_at)
@@ -111,8 +114,18 @@ function buildHourly24h() {
   return out;
 }
 const stmtTopSenders = db.prepare(`SELECT sender, COUNT(*) AS count FROM emails GROUP BY sender ORDER BY count DESC LIMIT 6`);
-const stmtEmptyAddrCount = db.prepare(`SELECT COUNT(*) AS cnt FROM addresses a WHERE NOT EXISTS (SELECT 1 FROM emails e WHERE e.recipient = a.email)`);
-const stmtDeleteEmptyAddrs = db.prepare(`DELETE FROM addresses WHERE NOT EXISTS (SELECT 1 FROM emails e WHERE e.recipient = addresses.email)`);
+const stmtEmptyAddrCount = db.prepare(`SELECT COUNT(*) AS cnt FROM addresses a WHERE a.pinned = 0 AND NOT EXISTS (SELECT 1 FROM emails e WHERE e.recipient = a.email)`);
+const stmtDeleteEmptyAddrs = db.prepare(`DELETE FROM addresses WHERE pinned = 0 AND NOT EXISTS (SELECT 1 FROM emails e WHERE e.recipient = addresses.email)`);
+const stmtIsAddressPinned = db.prepare(`SELECT pinned FROM addresses WHERE email = ?`);
+const stmtSetAddressPinned = db.prepare(`UPDATE addresses SET pinned = ? WHERE email = ?`);
+const stmtAdminListAddresses = db.prepare(`
+  SELECT a.email, a.domain, a.last_used_at, a.pinned, COUNT(e.id) AS count
+  FROM addresses a
+  LEFT JOIN emails e ON e.recipient = a.email
+  GROUP BY a.email
+  ORDER BY a.pinned DESC, a.last_used_at DESC
+  LIMIT 200
+`);
 const stmtGetSetting = db.prepare(`SELECT value FROM settings WHERE key = ?`);
 const stmtSetSetting = db.prepare(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`);
 
@@ -717,11 +730,21 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { ok: true });
       }
       if (req.method === 'GET' && pathname === '/api/admin/addresses') {
-        return sendJson(res, 200, { ok: true, addresses: stmtListAddresses.all() });
+        return sendJson(res, 200, { ok: true, addresses: stmtAdminListAddresses.all() });
+      }
+      if (req.method === 'POST' && pathname === '/api/admin/addresses/pin') {
+        const payload = await readJsonBody(req);
+        const email = normalizeEmail(payload.email);
+        if (!email || !email.includes('@')) return sendJson(res, 400, { ok: false, error: 'Invalid email' });
+        const pinned = payload.pinned ? 1 : 0;
+        stmtSetAddressPinned.run(pinned, email);
+        return sendJson(res, 200, { ok: true, email, pinned: Boolean(pinned) });
       }
       if (req.method === 'DELETE' && pathname === '/api/admin/addresses') {
         const email = normalizeEmail(url.searchParams.get('email'));
         if (!email || !email.includes('@')) return sendJson(res, 400, { ok: false, error: 'Missing email' });
+        const row = stmtIsAddressPinned.get(email);
+        if (row && row.pinned) return sendJson(res, 400, { ok: false, error: 'Alamat sedang di-pin. Lepas pin terlebih dahulu.' });
         stmtDeleteAddress.run(email);
         return sendJson(res, 200, { ok: true });
       }
