@@ -4,6 +4,14 @@
   "description": "Self-hosted custom-domain temp mail powered by Cloudflare Email Routing and Node.js SQLite",
   "type": "module",
   "main": "server.mjs",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yeyeio/noctmail.git"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "start": "node server.mjs"
   },

@@ -66,7 +66,7 @@ Web UI (Inbox / Riwayat / API) & REST API
 
 ```bash
 # 1. Clone the repository
-git clone <your-repo-url> noctmail
+git clone https://github.com/yeyeio/noctmail.git
 cd noctmail
 
 # 2. Install dependency (postal-mime)
@@ -180,7 +180,7 @@ Visit `https://mail.yourdomain.com/admin` and sign in using the `DELETE_PIN` val
 From `/admin` you can:
 - Monitor **total emails**, **24-hour hourly traffic bar chart**, **domain distribution**, **top senders**, **live SSE connections**, and **SQLite database size**.
 - Inspect and search **all inbound emails** across every address and domain, read HTML/plain-text bodies, copy OTPs, or delete individual messages.
-- Manage **saved addresses**: copy, clear messages for a specific address, delete empty (`0`-message) addresses in one click, or trigger **Prune** for expired mail.
+- Manage **saved addresses**: **star/pin** important addresses (pinned addresses stay at the top, hide the delete button, cannot be deleted, and are skipped when deleting empty `0`-message addresses), copy, clear messages for a specific address, delete unpinned empty addresses in one click, or trigger **Prune** (automatically runs SQLite `VACUUM` + WAL checkpoint truncate to keep disk usage compact).
 - Update **runtime settings** without restarting the server:
   - `retention_hours` (`0` = keep emails permanently)
   - `blocked_prefixes` (e.g. `admin,postmaster,root,abuse,security`)
