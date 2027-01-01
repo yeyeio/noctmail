@@ -588,7 +588,7 @@ const server = http.createServer(async (req, res) => {
         'X-Accel-Buffering': 'no',
       });
       res.flushHeaders?.();
-      res.write(`event: hello\ndata: ${JSON.stringify({ email })}\n\n`);
+      res.write(`: ${' '.repeat(2048)}\n\nevent: hello\ndata: ${JSON.stringify({ email })}\n\n`);
       addSseClient(email, res);
       const hb = setInterval(() => {
         try { res.write(': ping\n\n'); } catch {}
@@ -658,7 +658,7 @@ const server = http.createServer(async (req, res) => {
         'Referrer-Policy': 'no-referrer',
         'X-Frame-Options': 'DENY',
         'Cross-Origin-Opener-Policy': 'same-origin',
-        'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+        'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
       });
       return res.end(html);
     }
@@ -827,7 +827,7 @@ const server = http.createServer(async (req, res) => {
         'Referrer-Policy': 'no-referrer',
         'X-Frame-Options': 'DENY',
         'Cross-Origin-Opener-Policy': 'same-origin',
-        'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+        'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
       });
       return res.end(html);
     }
