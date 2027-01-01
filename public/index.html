@@ -1116,7 +1116,12 @@
             <span id="msgCount" class="nav-count">0</span>
           </div>
           <div id="msgList" class="msg-list">
-            <div class="empty-state">Menunggu email masuk...</div>
+            <div class="empty-state" data-empty="1">
+              <div class="empty-icon">
+                <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+              </div>
+              Belum ada email masuk ke alamat ini.<br/>Kirim email ke alamat di atas &mdash; akan muncul otomatis.
+            </div>
           </div>
         </section>
 
@@ -1553,7 +1558,9 @@
     function renderList() {
       msgCountEl.textContent = messages.length;
       if (!messages.length) {
-        msgListEl.innerHTML = `<div class="empty-state"><div class="empty-icon">${ICON_MAIL}</div>Belum ada email masuk ke alamat ini.<br/>Kirim email ke alamat di atas — akan muncul otomatis.</div>`;
+        if (!msgListEl.querySelector('[data-empty="1"]')) {
+          msgListEl.innerHTML = `<div class="empty-state" data-empty="1"><div class="empty-icon">${ICON_MAIL}</div>Belum ada email masuk ke alamat ini.<br/>Kirim email ke alamat di atas &mdash; akan muncul otomatis.</div>`;
+        }
         return;
       }
       msgListEl.innerHTML = messages.map((m) => `
@@ -1697,32 +1704,63 @@
       }
     }
 
+    let waitAbort = null;
+    let waitGen = 0;
+
     function connectSse() {
-      if (sse) sse.close();
+      if (waitAbort) { try { waitAbort.abort(); } catch {} waitAbort = null; }
+      const gen = ++waitGen;
       const email = getCurrentEmail();
-      sse = new EventSource(`/api/events?email=${encodeURIComponent(email)}`);
-      sse.addEventListener('hello', () => {
-        liveDot.classList.add('live');
-        liveText.textContent = 'LIVE';
-      });
-      sse.addEventListener('mail', (ev) => {
-        try {
-          const item = JSON.parse(ev.data);
-          messages = [item, ...messages.filter((x) => x.id !== item.id)];
-          renderList();
-          loadRecentAddresses();
-          if (activeTab === 'history') loadFullAddresses();
-          showToast(`Email baru: ${item.subject}`);
-        } catch {}
-      });
-      sse.onerror = () => {
-        liveDot.classList.remove('live');
-        liveText.textContent = 'POLLING';
-        if (sse) { sse.close(); sse = null; }
+      liveDot.classList.add('live');
+      liveText.textContent = 'LIVE';
+
+      const loop = async () => {
+        while (gen === waitGen) {
+          const after = messages.length ? Math.max(...messages.map((m) => m.received_at || 0)) : Date.now();
+          waitAbort = new AbortController();
+          try {
+            const r = await fetch(`/api/wait?email=${encodeURIComponent(email)}&after=${after}&timeout=8`, {
+              signal: waitAbort.signal,
+            });
+            if (gen !== waitGen) return;
+            if (!r.ok) {
+              await new Promise((res) => setTimeout(res, 3000));
+              continue;
+            }
+            const d = await r.json();
+            if (gen !== waitGen) return;
+            if (d.found && d.message) {
+              const item = d.message;
+              const summary = {
+                id: item.id,
+                recipient: item.recipient,
+                domain: item.domain,
+                sender: item.sender,
+                sender_name: item.sender_name,
+                subject: item.subject,
+                otp: item.otp,
+                received_at: item.received_at,
+                preview: (item.text_body || '').slice(0, 180),
+              };
+              messages = [summary, ...messages.filter((x) => x.id !== summary.id)];
+              renderList();
+              loadRecentAddresses();
+              if (activeTab === 'history') loadFullAddresses();
+              showToast(`Email baru: ${summary.subject}`);
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            await new Promise((res) => setTimeout(res, 3000));
+          }
+        }
       };
+      setTimeout(() => { if (gen === waitGen) loop(); }, 600);
     }
 
-    window.addEventListener('pagehide', () => { if (sse) { sse.close(); sse = null; } });
+    window.addEventListener('pagehide', () => {
+      waitGen++;
+      if (waitAbort) { try { waitAbort.abort(); } catch {} waitAbort = null; }
+    });
 
     function switchAddress() {
       localInput.value = sanitizeLocal(localInput.value);
