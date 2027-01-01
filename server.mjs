@@ -124,7 +124,6 @@ const stmtAdminListAddresses = db.prepare(`
   LEFT JOIN emails e ON e.recipient = a.email
   GROUP BY a.email
   ORDER BY a.pinned DESC, a.last_used_at DESC
-  LIMIT 200
 `);
 const stmtGetSetting = db.prepare(`SELECT value FROM settings WHERE key = ?`);
 const stmtSetSetting = db.prepare(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`);
@@ -224,8 +223,23 @@ const stmtListAddresses = db.prepare(`
   LEFT JOIN emails e ON e.recipient = a.email
   GROUP BY a.email
   ORDER BY a.last_used_at DESC
-  LIMIT 100
 `);
+
+// In-memory RAM cache for address lists (0 SQLite queries on reads)
+let publicAddressesCache = null;
+let adminAddressesCache = null;
+function invalidateAddressesCache() {
+  publicAddressesCache = null;
+  adminAddressesCache = null;
+}
+function getCachedPublicAddresses() {
+  if (!publicAddressesCache) publicAddressesCache = stmtListAddresses.all();
+  return publicAddressesCache;
+}
+function getCachedAdminAddresses() {
+  if (!adminAddressesCache) adminAddressesCache = stmtAdminListAddresses.all();
+  return adminAddressesCache;
+}
 const stmtPrune = db.prepare(`DELETE FROM emails WHERE received_at < ?`);
 const stmtLatestAfter = db.prepare(`
   SELECT * FROM emails
@@ -248,7 +262,10 @@ function pruneOldEmails() {
   const cutoff = Date.now() - retention_hours * 3600 * 1000;
   try {
     const info = stmtPrune.run(cutoff);
-    if (info?.changes > 0) compactDb();
+    if (info?.changes > 0) {
+      invalidateAddressesCache();
+      compactDb();
+    }
     return info?.changes || 0;
   } catch (err) {
     console.error("prune error:", err.message);
@@ -405,8 +422,10 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && pathname === '/api/addresses') {
-      const rows = stmtListAddresses.all();
-      return sendJson(res, 200, { ok: true, addresses: rows });
+      const all = getCachedPublicAddresses();
+      const limitParam = Number(url.searchParams.get('limit') || 0);
+      const rows = limitParam > 0 ? all.slice(0, limitParam) : all;
+      return sendJson(res, 200, { ok: true, addresses: rows, total: all.length });
     }
 
     if (req.method === 'POST' && pathname === '/api/addresses') {
@@ -418,6 +437,7 @@ const server = http.createServer(async (req, res) => {
       const domain = email.split('@')[1];
       const now = Date.now();
       stmtUpsertAddress.run(email, domain, now, now);
+      invalidateAddressesCache();
       return sendJson(res, 200, { ok: true, email });
     }
 
@@ -430,6 +450,7 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { ok: false, error: 'Missing email parameter' });
       }
       stmtDeleteAddress.run(email);
+      invalidateAddressesCache();
       return sendJson(res, 200, { ok: true });
     }
 
@@ -468,6 +489,7 @@ const server = http.createServer(async (req, res) => {
       const receivedAt = Date.now();
 
       stmtUpsertAddress.run(recipient, domain, receivedAt, receivedAt);
+      invalidateAddressesCache();
       stmtInsert.run(
         id,
         recipient,
@@ -527,6 +549,7 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { ok: false, error: 'Missing email parameter' });
       }
       stmtDeleteByRecipient.run(email);
+      invalidateAddressesCache();
       return sendJson(res, 200, { ok: true });
     }
 
@@ -548,6 +571,7 @@ const server = http.createServer(async (req, res) => {
           return sendJson(res, 403, { ok: false, error: 'Hanya admin yang dapat menghapus' });
         }
         stmtDeleteById.run(id);
+        invalidateAddressesCache();
         return sendJson(res, 200, { ok: true });
       }
     }
@@ -718,6 +742,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (req.method === 'POST' && pathname === '/api/admin/cleanup-empty-addresses') {
         const info = stmtDeleteEmptyAddrs.run();
+        invalidateAddressesCache();
         compactDb();
         return sendJson(res, 200, { ok: true, deleted: info?.changes || 0 });
       }
@@ -727,10 +752,11 @@ const server = http.createServer(async (req, res) => {
       const adminDelEmail = pathname.match(new RegExp("^/api/admin/emails/([a-f0-9-]+)$", "i"));
       if (req.method === 'DELETE' && adminDelEmail) {
         stmtDeleteById.run(adminDelEmail[1]);
+        invalidateAddressesCache();
         return sendJson(res, 200, { ok: true });
       }
       if (req.method === 'GET' && pathname === '/api/admin/addresses') {
-        return sendJson(res, 200, { ok: true, addresses: stmtAdminListAddresses.all() });
+        return sendJson(res, 200, { ok: true, addresses: getCachedAdminAddresses() });
       }
       if (req.method === 'POST' && pathname === '/api/admin/addresses/pin') {
         const payload = await readJsonBody(req);
@@ -738,6 +764,7 @@ const server = http.createServer(async (req, res) => {
         if (!email || !email.includes('@')) return sendJson(res, 400, { ok: false, error: 'Invalid email' });
         const pinned = payload.pinned ? 1 : 0;
         stmtSetAddressPinned.run(pinned, email);
+        invalidateAddressesCache();
         return sendJson(res, 200, { ok: true, email, pinned: Boolean(pinned) });
       }
       if (req.method === 'DELETE' && pathname === '/api/admin/addresses') {
@@ -746,6 +773,7 @@ const server = http.createServer(async (req, res) => {
         const row = stmtIsAddressPinned.get(email);
         if (row && row.pinned) return sendJson(res, 400, { ok: false, error: 'Alamat sedang di-pin. Lepas pin terlebih dahulu.' });
         stmtDeleteAddress.run(email);
+        invalidateAddressesCache();
         return sendJson(res, 200, { ok: true });
       }
       return sendJson(res, 404, { ok: false, error: 'Not found' });

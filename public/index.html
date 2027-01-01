@@ -1018,7 +1018,6 @@
           <button id="navHistory" class="nav-btn">
             <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
             Riwayat
-            <span id="histTotal" class="nav-count">0</span>
           </button>
           <button id="navApi" class="nav-btn">
             <svg class="icon" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
@@ -1285,7 +1284,6 @@
     const viewHistory = document.getElementById('viewHistory');
     const viewApi = document.getElementById('viewApi');
     const apiActiveEmailEl = document.getElementById('apiActiveEmail');
-    const histTotalEl = document.getElementById('histTotal');
 
     const localInput = document.getElementById('localPart');
     const domainSelect = document.getElementById('domainSelect');
@@ -1304,7 +1302,10 @@
 
     let domains = ['example.com'];
     let messages = [];
+    let recentAddresses = [];
     let serverAddresses = [];
+    let activeTab = 'inbox';
+    let histRenderLimit = 50;
     let selectedId = null;
     let viewMode = 'html';
     let sse = null;
@@ -1317,13 +1318,17 @@
     }
 
     function setTab(tab) {
+      activeTab = tab;
       viewInbox.classList.toggle('hidden', tab !== 'inbox');
       viewHistory.classList.toggle('hidden', tab !== 'history');
       viewApi.classList.toggle('hidden', tab !== 'api');
       navInbox.classList.toggle('active', tab === 'inbox');
       navHistory.classList.toggle('active', tab === 'history');
       navApi.classList.toggle('active', tab === 'api');
-      if (tab === 'history') loadServerAddresses();
+      if (tab === 'history') {
+        histRenderLimit = 50;
+        loadFullAddresses();
+      }
       if (tab === 'api') updateApiSnippets(getCurrentEmail());
     }
 
@@ -1355,7 +1360,10 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
-      }).then(() => loadServerAddresses()).catch(() => {});
+      }).then(() => {
+        loadRecentAddresses();
+        if (activeTab === 'history') loadFullAddresses();
+      }).catch(() => {});
     }
 
     function relTime(ts) {
@@ -1377,10 +1385,10 @@
 
     function renderDomainTicker() {}
 
-    function getMergedAddresses() {
+    function getMergedAddresses(sourceList) {
       const current = getCurrentEmail();
       const map = new Map();
-      for (const a of serverAddresses) {
+      for (const a of sourceList) {
         map.set(a.email, { email: a.email, count: a.count || 0, last_used_at: a.last_used_at || 0 });
       }
       if (current && !map.has(current)) {
@@ -1407,13 +1415,9 @@
       showToast(`Aktif: ${target}`);
     }
 
-    function renderAllHistory() {
+    function renderRecentChips() {
       const current = getCurrentEmail();
-      const all = getMergedAddresses();
-      histTotalEl.textContent = all.length;
-
-      // Top 3 chips on Inbox
-      const top3 = all.slice(0, 3);
+      const top3 = getMergedAddresses(recentAddresses).slice(0, 3);
       recentChipsEl.innerHTML = top3.map((item) => {
         const isActive = item.email === current;
         return `<div class="addr-tag ${isActive ? 'active' : ''}" data-email="${esc(item.email)}">
@@ -1425,8 +1429,11 @@
       recentChipsEl.querySelectorAll('.addr-tag').forEach((el) => {
         el.addEventListener('click', () => selectAddress(el.dataset.email, false));
       });
+    }
 
-      // Full list on Riwayat tab
+    function renderHistoryList() {
+      const current = getCurrentEmail();
+      const all = getMergedAddresses(serverAddresses);
       const q = (histSearchEl.value || '').trim().toLowerCase();
       const domF = histDomainFilterEl.value || '';
       const filtered = all.filter((item) => {
@@ -1440,7 +1447,9 @@
         return;
       }
 
-      histListEl.innerHTML = filtered.map((item, idx) => {
+      const visible = filtered.slice(0, histRenderLimit);
+      const remaining = filtered.length - visible.length;
+      histListEl.innerHTML = visible.map((item, idx) => {
         const isActive = item.email === current;
         return `<div class="hist-row ${isActive ? 'active' : ''}">
           <div class="hist-left">
@@ -1459,7 +1468,7 @@
             <button class="btn btn-sm" data-copy="${esc(item.email)}">${ICON_COPY} Copy</button>
           </div>
         </div>`;
-      }).join('');
+      }).join('') + (remaining > 0 ? `<div style="padding:12px;text-align:center;"><button id="btnLoadMoreHist" class="btn btn-sm">Muat lebih banyak (${remaining} tersisa)</button></div>` : '');
 
       histListEl.querySelectorAll('[data-use]').forEach((b) => {
         b.addEventListener('click', () => selectAddress(b.dataset.use, true));
@@ -1470,15 +1479,32 @@
           showToast(`Disalin: ${b.dataset.copy}`);
         });
       });
+      document.getElementById('btnLoadMoreHist')?.addEventListener('click', () => {
+        histRenderLimit += 50;
+        renderHistoryList();
+      });
     }
 
-    async function loadServerAddresses() {
+    async function loadRecentAddresses() {
+      try {
+        const r = await fetch('/api/addresses?limit=3');
+        const d = await r.json();
+        if (d.ok && Array.isArray(d.addresses)) recentAddresses = d.addresses;
+      } catch {}
+      renderRecentChips();
+    }
+
+    async function loadFullAddresses() {
       try {
         const r = await fetch('/api/addresses');
         const d = await r.json();
-        if (d.ok && Array.isArray(d.addresses)) serverAddresses = d.addresses;
+        if (d.ok && Array.isArray(d.addresses)) {
+          serverAddresses = d.addresses;
+          recentAddresses = d.addresses.slice(0, 3);
+        }
       } catch {}
-      renderAllHistory();
+      renderRecentChips();
+      renderHistoryList();
     }
 
     function updateApiSnippets(email) {
@@ -1664,7 +1690,8 @@
           const item = JSON.parse(ev.data);
           messages = [item, ...messages.filter((x) => x.id !== item.id)];
           renderList();
-          loadServerAddresses();
+          loadRecentAddresses();
+          if (activeTab === 'history') loadFullAddresses();
           showToast(`Email baru: ${item.subject}`);
         } catch {}
       });
@@ -1679,7 +1706,7 @@
       saveState();
       const email = getCurrentEmail();
       saveAddressToServer(email);
-      renderAllHistory();
+      renderRecentChips();
       selectedId = null;
       resetReader();
       loadMessages();
@@ -1706,11 +1733,21 @@
       navApi.addEventListener('click', () => setTab('api'));
       document.getElementById('btnOpenHistory').addEventListener('click', () => setTab('history'));
       document.getElementById('btnRefreshHist').addEventListener('click', () => {
-        loadServerAddresses();
+        histRenderLimit = 50;
+        loadFullAddresses();
         showToast('Riwayat diperbarui');
       });
-      histSearchEl.addEventListener('input', renderAllHistory);
-      histDomainFilterEl.addEventListener('change', renderAllHistory);
+      histSearchEl.addEventListener('input', () => { histRenderLimit = 50; renderHistoryList(); });
+      histDomainFilterEl.addEventListener('change', () => { histRenderLimit = 50; renderHistoryList(); });
+      histListEl.addEventListener('scroll', () => {
+        if (histListEl.scrollTop + histListEl.clientHeight >= histListEl.scrollHeight - 80) {
+          const prev = histRenderLimit;
+          if (prev < serverAddresses.length) {
+            histRenderLimit += 50;
+            renderHistoryList();
+          }
+        }
+      });
 
       document.querySelectorAll('[data-copy-code]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1735,7 +1772,7 @@
       });
       document.getElementById('btnRefresh').addEventListener('click', () => {
         loadMessages();
-        loadServerAddresses();
+        loadRecentAddresses();
         showToast('Inbox diperbarui');
       });
       localInput.addEventListener('change', switchAddress);
@@ -1743,8 +1780,12 @@
       domainSelect.addEventListener('change', switchAddress);
 
       switchAddress();
-      loadServerAddresses();
-      setInterval(() => { loadMessages(); loadServerAddresses(); }, 15000);
+      loadRecentAddresses();
+      setInterval(() => {
+        loadMessages();
+        if (activeTab === 'history') loadFullAddresses();
+        else loadRecentAddresses();
+      }, 15000);
     }
 
     init();
