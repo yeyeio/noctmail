@@ -4,10 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NOCTMAIL</title>
+  <meta name="description" content="NOCTMAIL — Self-hosted reusable catch-all email inbox with real-time OTP extraction and public REST API." />
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"></noscript>
   <style>
     :root {
       --paper: #E3EAEB;
@@ -37,7 +39,7 @@
       background-color: var(--paper);
       background-image:
         linear-gradient(180deg, rgba(227, 234, 235, 0.28) 0%, rgba(227, 234, 235, 0.14) 55%, rgba(227, 234, 235, 0.24) 100%),
-        url('/bg.jpg');
+        url('/bg.webp');
       background-size: cover;
       background-position: right center;
       background-attachment: fixed;
@@ -388,6 +390,7 @@
       margin-top: 14px;
       padding-top: 12px;
       border-top: 1px solid var(--line);
+      min-height: 44px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -399,6 +402,7 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+      min-height: 30px;
     }
     .recent-label {
       font-family: var(--font-mono);
@@ -499,6 +503,7 @@
       color: var(--ink-muted);
     }
     .msg-list {
+      min-height: 220px;
       max-height: 560px;
       overflow-y: auto;
     }
@@ -1054,9 +1059,9 @@
         <div class="console-body">
           <div class="addr-row">
             <div class="addr-field">
-              <input id="localPart" type="text" placeholder="nama-email" autocomplete="off" spellcheck="false" />
+              <input id="localPart" type="text" placeholder="nama-email" aria-label="Nama alamat email" autocomplete="off" spellcheck="false" />
               <span class="at-sign">@</span>
-              <select id="domainSelect"></select>
+              <select id="domainSelect" aria-label="Pilih domain email"></select>
             </div>
             <button id="btnCopy" class="btn btn-ink">
               <svg class="icon" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
@@ -1135,9 +1140,9 @@
         <div class="hist-controls">
           <div class="search-box">
             <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input id="histSearch" type="text" placeholder="Cari alamat email..." autocomplete="off" />
+            <input id="histSearch" type="text" placeholder="Cari alamat email..." aria-label="Cari alamat email" autocomplete="off" />
           </div>
-          <select id="histDomainFilter">
+          <select id="histDomainFilter" aria-label="Filter domain">
             <option value="">Semua domain</option>
           </select>
         </div>
@@ -1698,8 +1703,11 @@
       sse.onerror = () => {
         liveDot.classList.remove('live');
         liveText.textContent = 'POLLING';
+        if (sse) { sse.close(); sse = null; }
       };
     }
+
+    window.addEventListener('pagehide', () => { if (sse) { sse.close(); sse = null; } });
 
     function switchAddress() {
       localInput.value = sanitizeLocal(localInput.value);

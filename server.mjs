@@ -587,6 +587,7 @@ const server = http.createServer(async (req, res) => {
         Connection: 'keep-alive',
         'X-Accel-Buffering': 'no',
       });
+      res.flushHeaders?.();
       res.write(`event: hello\ndata: ${JSON.stringify({ email })}\n\n`);
       addSseClient(email, res);
       const hb = setInterval(() => {
@@ -656,6 +657,8 @@ const server = http.createServer(async (req, res) => {
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
         'X-Frame-Options': 'DENY',
+        'Cross-Origin-Opener-Policy': 'same-origin',
+        'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
       });
       return res.end(html);
     }
@@ -785,7 +788,19 @@ const server = http.createServer(async (req, res) => {
       const buf = fs.readFileSync(iconPath);
       res.writeHead(200, {
         'Content-Type': 'image/png',
-        'Cache-Control': 'public, max-age=86400',
+        'Cache-Control': 'public, max-age=31536000, immutable',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      return res.end(buf);
+    }
+
+    if (req.method === 'GET' && pathname === '/bg.webp') {
+      const imgPath = path.join(PUBLIC_DIR, 'bg.webp');
+      if (!fs.existsSync(imgPath)) return sendJson(res, 404, { ok: false, error: 'Not found' });
+      const buf = fs.readFileSync(imgPath);
+      res.writeHead(200, {
+        'Content-Type': 'image/webp',
+        'Cache-Control': 'public, max-age=31536000, immutable',
         'X-Content-Type-Options': 'nosniff',
       });
       return res.end(buf);
@@ -797,7 +812,7 @@ const server = http.createServer(async (req, res) => {
       const buf = fs.readFileSync(imgPath);
       res.writeHead(200, {
         'Content-Type': 'image/jpeg',
-        'Cache-Control': 'public, max-age=86400',
+        'Cache-Control': 'public, max-age=31536000, immutable',
         'X-Content-Type-Options': 'nosniff',
       });
       return res.end(buf);
@@ -811,6 +826,8 @@ const server = http.createServer(async (req, res) => {
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
         'X-Frame-Options': 'DENY',
+        'Cross-Origin-Opener-Policy': 'same-origin',
+        'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
       });
       return res.end(html);
     }
